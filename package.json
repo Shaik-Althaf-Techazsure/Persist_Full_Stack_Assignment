@@ -1,0 +1,31 @@
+{
+  "name": "secure-file-storage",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Secure file storage service \u2014 upload, manage and share files with per-file public/private access control.",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=20.11.0"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:api": "npm run dev -w @sfs/api",
+    "dev:web": "npm run dev -w @sfs/web",
+    "build": "npm run build -w @sfs/api && npm run build -w @sfs/web",
+    "start": "npm run start -w @sfs/api",
+    "migrate": "npm run migrate -w @sfs/api",
+    "test": "npm run test -w @sfs/api",
+    "typecheck": "npm run typecheck -w @sfs/api && npm run typecheck -w @sfs/web",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d postgres",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
+    "setup": "node scripts/setup.mjs",
+    "test:api": "npm run test -w @sfs/api",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "docker:reset": "docker compose down -v"
+  }
+}

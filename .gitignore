@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+*.log
+.env
+.env.local
+.env.*.local
+!.env.example
+storage-data/
+.DS_Store
+*.tsbuildinfo
+
+
+# Demo video renders — delivered separately, not committed (binary, 21 MB)
+secure-file-storage-demo.*
+
+# Submission deck render — delivered separately, not committed
+Secure-File-Storage-Assignment.pdf
+
+# Thumbnail renders — delivered separately
+thumbnail-*.png

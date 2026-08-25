@@ -1,0 +1,44 @@
+[Unit]
+Description=Secure File Storage — Web
+Documentation=https://github.com/Shaik-Althaf-Techazsure/Persist_Full_Stack_Assignment
+After=network-online.target sfs-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/secure-file-storage/apps/web
+
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+# Only consulted if a request reaches Next.js's /api rewrite. With the supplied
+# nginx config it never does, because nginx routes /api straight to the API.
+Environment=API_ORIGIN=http://127.0.0.1:4400
+
+# `output: standalone` emits a self-contained server here at build time.
+ExecStart=/usr/bin/node .next/standalone/apps/web/server.js
+
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=20s
+KillSignal=SIGTERM
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sfs-web
+
+[Install]
+WantedBy=multi-user.target

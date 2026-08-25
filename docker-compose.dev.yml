@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sfs-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sfs
+      POSTGRES_PASSWORD: sfs_dev_password
+      POSTGRES_DB: sfs
+    ports:
+      - '${POSTGRES_PORT:-55432}:5432'
+    volumes:
+      - sfs-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sfs -d sfs']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional S3-compatible object storage for exercising the S3 driver locally.
+  # Enable with: docker compose --profile s3 up -d
+  minio:
+    image: minio/minio:latest
+    container_name: sfs-minio
+    profiles: ['s3']
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: sfs_minio
+      MINIO_ROOT_PASSWORD: sfs_minio_password
+    ports:
+      - '${MINIO_PORT:-9000}:9000'
+      - '${MINIO_CONSOLE_PORT:-9001}:9001'
+    volumes:
+      - sfs-miniodata:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  sfs-pgdata:
+  sfs-miniodata:

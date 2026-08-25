@@ -1,0 +1,48 @@
+[Unit]
+Description=Secure File Storage — API
+Documentation=https://github.com/Shaik-Althaf-Techazsure/Persist_Full_Stack_Assignment
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/srv/secure-file-storage/apps/api
+
+Environment=NODE_ENV=production
+Environment=PORT=4400
+# Exactly one proxy hop (nginx). Higher than the real count would let a client
+# forge X-Forwarded-For and defeat IP-based rate limiting.
+Environment=TRUST_PROXY_HOPS=1
+EnvironmentFile=/srv/secure-file-storage/.env
+
+ExecStart=/usr/bin/node dist/index.js
+
+Restart=on-failure
+RestartSec=5s
+# Give in-flight uploads time to finish; the app also enforces its own 30s cap.
+TimeoutStopSec=40s
+KillSignal=SIGTERM
+
+# --- Hardening -------------------------------------------------------------
+# The process needs to read its own code and write only the uploads directory.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/secure-file-storage/apps/api/storage-data
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sfs-api
+
+[Install]
+WantedBy=multi-user.target

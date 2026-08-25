@@ -1,0 +1,97 @@
+# ---------------------------------------------------------------------------
+# Run the whole application with one command:
+#
+#     docker compose up --build
+#
+# Then open http://localhost:3000
+#
+# Nothing to configure, no .env to create, no database to install. The stack
+# builds the API and the web app, starts PostgreSQL, applies migrations at
+# boot, and waits for each service to report healthy before starting the next.
+#
+# This file is for evaluation and local use. For a real deployment use
+# docker-compose.prod.yml, which refuses to start until you supply your own
+# secrets — see DEPLOYMENT.md.
+# ---------------------------------------------------------------------------
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sfs
+      POSTGRES_PASSWORD: local_evaluation_password
+      POSTGRES_DB: sfs
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Deliberately not published: only the API needs to reach it.
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sfs -d sfs']
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4400
+      LOG_LEVEL: info
+
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: sfs
+      DATABASE_PASSWORD: local_evaluation_password
+      DATABASE_NAME: sfs
+
+      # A fixed key so the stack starts with no setup. It is published in this
+      # file, so it is worthless as a secret — that is fine for a local run and
+      # unacceptable anywhere else. docker-compose.prod.yml has no default and
+      # refuses to start without one you generate yourself.
+      JWT_SECRET: local-evaluation-only-not-a-secret-0123456789abcdef
+
+      PUBLIC_WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-3000}
+      # Serving over plaintext localhost, where a browser would refuse to send
+      # a Secure cookie back. The API only permits this for a localhost origin.
+      COOKIE_SECURE: 'false'
+      TRUST_PROXY_HOPS: 0
+
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /app/apps/api/storage-data
+      MAX_FILE_SIZE_BYTES: 209715200
+      USER_STORAGE_QUOTA_BYTES: 2147483648
+    volumes:
+      - uploads:/app/apps/api/storage-data
+    ports:
+      - '127.0.0.1:${API_PORT:-4400}:4400'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        MAX_FILE_SIZE_BYTES: 209715200
+        API_ORIGIN: http://api:4400
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Informational only — the rewrite target is fixed at build time above.
+      API_ORIGIN: http://api:4400
+    ports:
+      - '${WEB_PORT:-3000}:3000'
+
+volumes:
+  pgdata:
+  uploads:

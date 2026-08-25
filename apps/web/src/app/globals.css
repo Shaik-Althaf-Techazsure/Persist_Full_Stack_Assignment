@@ -1,0 +1,340 @@
+@import 'tailwindcss';
+
+/* ==========================================================================
+   Design tokens
+
+   Every colour, shadow and easing curve is declared once here and consumed
+   through Tailwind's theme, so light and dark stay in sync and no component
+   hard-codes a value. Dark mode follows the OS preference.
+   ========================================================================== */
+
+@theme {
+  /* Surfaces, from furthest back to closest to the reader. */
+  --color-canvas: #f6f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f4f8;
+  --color-surface-sunken: #eceff5;
+
+  --color-border: #e2e6ee;
+  --color-border-strong: #cbd2e0;
+
+  --color-content: #0f1524;
+  --color-content-muted: #5c6780;
+  --color-content-subtle: #8a93a8;
+
+  /* Brand ramp — indigo through violet, used for the gradient accents. */
+  --color-brand: #4f46e5;
+  --color-brand-strong: #4338ca;
+  --color-brand-soft: #eef1ff;
+  --color-brand-border: #c9cffc;
+  --color-accent: #a855f7;
+  --color-accent-soft: #f6effe;
+
+  --color-success: #05966a;
+  --color-success-soft: #e7f8f1;
+  --color-warning: #b45309;
+  --color-warning-soft: #fdf4e3;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fdeeee;
+  --color-danger-border: #f6c9c9;
+
+  /* Layered shadows read as depth rather than as a drop shadow. */
+  --shadow-soft: 0 1px 2px rgb(15 21 36 / 0.04), 0 4px 12px rgb(15 21 36 / 0.05);
+  --shadow-lifted: 0 2px 4px rgb(15 21 36 / 0.05), 0 12px 28px rgb(15 21 36 / 0.09);
+  --shadow-float: 0 8px 20px rgb(15 21 36 / 0.08), 0 24px 56px rgb(15 21 36 / 0.14);
+  --shadow-glow: 0 0 0 1px rgb(79 70 229 / 0.16), 0 8px 28px rgb(79 70 229 / 0.24);
+
+  /* One spring-ish curve used everywhere, so motion feels like one system. */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  @theme {
+    --color-canvas: #080b14;
+    --color-surface: #0f1420;
+    --color-surface-muted: #161c2b;
+    --color-surface-sunken: #0b0f19;
+
+    --color-border: #232b3d;
+    --color-border-strong: #333d54;
+
+    --color-content: #e8ecf5;
+    --color-content-muted: #949eb5;
+    --color-content-subtle: #6b7488;
+
+    --color-brand: #818cf8;
+    --color-brand-strong: #a5b4fc;
+    --color-brand-soft: #1a1c3d;
+    --color-brand-border: #34377a;
+    --color-accent: #c084fc;
+    --color-accent-soft: #241a38;
+
+    --color-success: #34d399;
+    --color-success-soft: #0d2a20;
+    --color-warning: #fbbf24;
+    --color-warning-soft: #2c2110;
+    --color-danger: #f87171;
+    --color-danger-soft: #2e1516;
+    --color-danger-border: #5c2626;
+
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 12px rgb(0 0 0 / 0.3);
+    --shadow-lifted: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 28px rgb(0 0 0 / 0.45);
+    --shadow-float: 0 8px 20px rgb(0 0 0 / 0.5), 0 24px 56px rgb(0 0 0 / 0.6);
+    --shadow-glow: 0 0 0 1px rgb(129 140 248 / 0.28), 0 8px 28px rgb(129 140 248 / 0.3);
+  }
+}
+
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+* {
+  /* Long filenames must not blow out flex and grid tracks. */
+  min-width: 0;
+}
+
+html {
+  color-scheme: light dark;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-content);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Visible focus for keyboard users on every interactive element. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: var(--color-brand);
+  color: white;
+}
+
+/* A slim scrollbar keeps long file lists from looking heavy. */
+@supports (scrollbar-width: thin) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+
+/* ==========================================================================
+   Keyframes
+   ========================================================================== */
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes rise-in-sm {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(24px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Diagonal sweep used for skeleton placeholders. */
+@keyframes shimmer {
+  from { background-position: -160% 0; }
+  to { background-position: 260% 0; }
+}
+
+/* Slow, offset drifts for the ambient background blobs. Different durations
+   and directions stop the two blobs from ever looking synchronised. */
+@keyframes drift-a {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%      { transform: translate(6%, -8%) scale(1.08); }
+  66%      { transform: translate(-5%, 5%) scale(0.95); }
+}
+
+@keyframes drift-b {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%      { transform: translate(-7%, 6%) scale(0.94); }
+  66%      { transform: translate(5%, -6%) scale(1.1); }
+}
+
+/* Light sweeping across a surface — used on primary buttons and the logo. */
+@keyframes sheen {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to   { transform: translateX(320%) skewX(-18deg); }
+}
+
+@keyframes pulse-ring {
+  0%   { box-shadow: 0 0 0 0 rgb(79 70 229 / 0.35); }
+  70%  { box-shadow: 0 0 0 12px rgb(79 70 229 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(79 70 229 / 0); }
+}
+
+@keyframes gradient-pan {
+  0%, 100% { background-position: 0% 50%; }
+  50%      { background-position: 100% 50%; }
+}
+
+/* Drains left-to-right for the lifetime of a toast. */
+@keyframes toast-timer {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+
+/* A short horizontal shake: the standard "that input is wrong" signal. */
+@keyframes shake {
+  0%, 100%    { transform: translateX(0); }
+  20%, 60%    { transform: translateX(-5px); }
+  40%, 80%    { transform: translateX(5px); }
+}
+
+/* ==========================================================================
+   Animation utilities
+   ========================================================================== */
+
+@utility animate-fade-in        { animation: fade-in 0.4s var(--ease-out-quint) both; }
+@utility animate-rise-in        { animation: rise-in 0.5s var(--ease-out-quint) both; }
+@utility animate-rise-in-sm     { animation: rise-in-sm 0.35s var(--ease-out-quint) both; }
+@utility animate-pop-in         { animation: pop-in 0.35s var(--ease-spring) both; }
+@utility animate-slide-in-right { animation: slide-in-right 0.4s var(--ease-spring) both; }
+@utility animate-shake          { animation: shake 0.4s ease-in-out; }
+@utility animate-pulse-ring     { animation: pulse-ring 2s ease-out infinite; }
+@utility animate-drift-a        { animation: drift-a 26s ease-in-out infinite; }
+@utility animate-drift-b        { animation: drift-b 32s ease-in-out infinite; }
+
+/* Staggers a list so rows arrive in sequence instead of all at once.
+   Capped at 12 so a 100-row page does not take four seconds to appear. */
+@utility stagger-children {
+  & > * {
+    animation: rise-in-sm 0.4s var(--ease-out-quint) both;
+  }
+  & > *:nth-child(1)  { animation-delay: 0.02s; }
+  & > *:nth-child(2)  { animation-delay: 0.04s; }
+  & > *:nth-child(3)  { animation-delay: 0.06s; }
+  & > *:nth-child(4)  { animation-delay: 0.08s; }
+  & > *:nth-child(5)  { animation-delay: 0.10s; }
+  & > *:nth-child(6)  { animation-delay: 0.12s; }
+  & > *:nth-child(7)  { animation-delay: 0.14s; }
+  & > *:nth-child(8)  { animation-delay: 0.16s; }
+  & > *:nth-child(9)  { animation-delay: 0.18s; }
+  & > *:nth-child(10) { animation-delay: 0.20s; }
+  & > *:nth-child(11) { animation-delay: 0.22s; }
+  & > *:nth-child(n + 12) { animation-delay: 0.24s; }
+}
+
+/* Frosted panel. The saturate() is what stops the blur from looking grey. */
+@utility glass {
+  background-color: color-mix(in srgb, var(--color-surface) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+}
+
+@utility text-gradient {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-content) 0%,
+    var(--color-brand) 45%,
+    var(--color-accent) 75%,
+    var(--color-content) 100%
+  );
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-pan 8s ease-in-out infinite;
+}
+
+/* Card that lifts toward the reader on hover. `will-change` keeps the
+   transform on the compositor so the lift does not repaint the row. */
+@utility lift {
+  transition:
+    transform 0.28s var(--ease-out-quint),
+    box-shadow 0.28s var(--ease-out-quint),
+    border-color 0.28s var(--ease-out-quint);
+  will-change: transform;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lifted);
+  }
+}
+
+@utility press {
+  transition: transform 0.12s var(--ease-out-quint);
+  &:active { transform: scale(0.96); }
+}
+
+/* Diagonal light sweep on hover, clipped to the element. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in srgb, white 32%, transparent),
+      transparent
+    );
+    transform: translateX(-120%) skewX(-18deg);
+    pointer-events: none;
+  }
+
+  &:hover::after {
+    animation: sheen 0.85s var(--ease-out-quint);
+  }
+}
+
+@utility skeleton {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-surface-muted) 0%,
+    var(--color-surface-sunken) 40%,
+    var(--color-surface-muted) 80%
+  );
+  background-size: 220% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Reduced motion
+
+   Everything above is decoration. When the reader has asked for less motion,
+   collapse it all to near-instant rather than softening each case one by one —
+   the interface must stay fully usable, just still.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .lift:hover {
+    transform: none;
+  }
+}

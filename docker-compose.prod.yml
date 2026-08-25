@@ -1,0 +1,135 @@
+# ---------------------------------------------------------------------------
+# Production stack for a single VPS.
+#
+#   cp .env.production.example .env
+#   nano .env                       # set the domain, secret and passwords
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# nginx is intentionally NOT in this file. On a VPS it is usually already
+# installed and holding the TLS certificates for other sites, so the app binds
+# to localhost only and the host's nginx proxies to it (deploy/nginx/app.conf).
+# That keeps certificate renewal in one place instead of splitting it across
+# a container and the host.
+# ---------------------------------------------------------------------------
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sfs}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}"
+      POSTGRES_DB: ${POSTGRES_DB:-sfs}
+      # Slightly stricter than the default md5.
+      POSTGRES_INITDB_ARGS: '--auth-host=scram-sha-256'
+    volumes:
+      - sfs-pgdata:/var/lib/postgresql/data
+    # Never publish the database to the internet. Uncomment only if you need to
+    # connect a GUI client, and then bind to localhost as shown.
+    # ports:
+    #   - '127.0.0.1:5432:5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-sfs} -d ${POSTGRES_DB:-sfs}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4400
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+
+      # Discrete parameters rather than a URI, so a password containing `/`,
+      # `+` or `@` needs no percent-encoding. `openssl rand -base64 32`
+      # produces those characters routinely, and a mis-escaped URI fails at
+      # boot with an unhelpful "Invalid URL".
+      DATABASE_HOST: postgres
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${POSTGRES_USER:-sfs}
+      DATABASE_PASSWORD: "${POSTGRES_PASSWORD}"
+      DATABASE_NAME: ${POSTGRES_DB:-sfs}
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-10}
+
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET must be set - generate one with openssl rand -base64 48}"
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-900}
+      REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-2592000}
+
+      # Both must be the real public origin: share links are built from
+      # PUBLIC_WEB_ORIGIN, and CORS_ORIGINS is an exact-match allowlist.
+      PUBLIC_WEB_ORIGIN: "${PUBLIC_WEB_ORIGIN:?PUBLIC_WEB_ORIGIN must be set}"
+      # Must match NEXT_PUBLIC_BASE_PATH on the web build, or cookies will be
+      # scoped to a path the browser never requests.
+      PUBLIC_BASE_PATH: ${PUBLIC_BASE_PATH:-}
+      CORS_ORIGINS: "${CORS_ORIGINS:?CORS_ORIGINS must be set}"
+
+      # Required in production; the app refuses to boot without it.
+      COOKIE_SECURE: 'true'
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+
+      # Exactly one proxy hop (the host's nginx). Setting this higher than the
+      # real hop count would let a client forge X-Forwarded-For and defeat
+      # IP-based rate limiting.
+      TRUST_PROXY_HOPS: 1
+
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-local}
+      STORAGE_LOCAL_DIR: /app/apps/api/storage-data
+      S3_BUCKET: ${S3_BUCKET:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+
+      MAX_FILE_SIZE_BYTES: ${MAX_FILE_SIZE_BYTES:-209715200}
+      USER_STORAGE_QUOTA_BYTES: ${USER_STORAGE_QUOTA_BYTES:-2147483648}
+      ALLOWED_FILE_EXTENSIONS: ${ALLOWED_FILE_EXTENSIONS:-}
+    volumes:
+      - sfs-uploads:/app/apps/api/storage-data
+    # Bound to loopback: only the host's nginx should reach it. The host port
+    # is configurable because a VPS running other services may already have the
+    # default taken — check with `ss -ltn` before deploying.
+    ports:
+      - '127.0.0.1:${API_PORT:-4400}:4400'
+    logging: *logging
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        MAX_FILE_SIZE_BYTES: ${MAX_FILE_SIZE_BYTES:-209715200}
+        # Both are baked in at build time; changing either needs --build.
+        NEXT_PUBLIC_BASE_PATH: ${PUBLIC_BASE_PATH:-}
+        API_ORIGIN: http://api:4400
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      # Note: the rewrite target is fixed at build time (see the build args
+      # above). This is kept only so the value is visible when inspecting the
+      # running container.
+      API_ORIGIN: "http://api:4400"
+    ports:
+      - '127.0.0.1:${WEB_PORT:-3000}:3000'
+    logging: *logging
+
+volumes:
+  sfs-pgdata:
+  sfs-uploads:

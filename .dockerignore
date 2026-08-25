@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+.next
+**/.next
+dist
+**/dist
+coverage
+storage-data
+**/storage-data
+.git
+.env
+.env.*
+!.env.example
+*.log
